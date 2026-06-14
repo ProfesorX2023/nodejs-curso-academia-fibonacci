@@ -1,0 +1,179 @@
+<!-- Algoritmo 2: Formulario Controlado en Vanilla JS -->
+<!-- Descripcion: Formulario con validacion y manejo de estado en JavaScript puro -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formulario Controlado - Academia Fibonacci</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .container { background: white; border-radius: 16px; padding: 40px; width: 100%; max-width: 500px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        h1 { color: #333; margin-bottom: 8px; font-size: 24px; }
+        .subtitle { color: #888; margin-bottom: 24px; font-size: 14px; }
+        .form-group { margin-bottom: 20px; position: relative; }
+        label { display: block; margin-bottom: 6px; color: #555; font-weight: 500; font-size: 14px; }
+        input, textarea, select { width: 100%; padding: 12px 16px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 15px; transition: all 0.3s; }
+        input:focus, textarea:focus, select:focus { outline: none; border-color: #667eea; }
+        input.error { border-color: #e74c3c; background: #fdf2f2; }
+        input.success { border-color: #2ecc71; background: #f0fff4; }
+        .error-msg { color: #e74c3c; font-size: 12px; margin-top: 4px; display: none; }
+        .error-msg.visible { display: block; }
+        .char-count { position: absolute; right: 12px; top: 38px; font-size: 12px; color: #999; }
+        .btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(102,126,234,0.4); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .resultado { margin-top: 20px; padding: 16px; background: #f0fff4; border-radius: 8px; border-left: 4px solid #2ecc71; display: none; }
+        .resultado.visible { display: block; }
+        .estado { position: fixed; top: 20px; right: 20px; padding: 12px 20px; border-radius: 8px; color: white; font-weight: 500; transform: translateX(150%); transition: transform 0.3s; }
+        .estado.mostrar { transform: translateX(0); }
+        .estado.exito { background: #2ecc71; }
+        .estado.error { background: #e74c3c; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Registro de Producto</h1>
+        <p class="subtitle">Formulario controlado con validacion en tiempo real</p>
+
+        <form id="formRegistro">
+            <div class="form-group">
+                <label for="nombre">Nombre del producto *</label>
+                <input type="text" id="nombre" placeholder="Ej: Laptop Gamer" autocomplete="off">
+                <span class="error-msg" id="error-nombre"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="precio">Precio *</label>
+                <input type="number" id="precio" placeholder="Ej: 15000" min="1" step="0.01">
+                <span class="error-msg" id="error-precio"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="categoria">Categoria *</label>
+                <select id="categoria">
+                    <option value="">Selecciona una categoria</option>
+                    <option value="tecnologia">Tecnologia</option>
+                    <option value="ropa">Ropa</option>
+                    <option value="hogar">Hogar</option>
+                    <option value="deportes">Deportes</option>
+                </select>
+                <span class="error-msg" id="error-categoria"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="descripcion">Descripcion</label>
+                <textarea id="descripcion" rows="3" placeholder="Describe el producto..."></textarea>
+                <span class="char-count" id="char-count">0/200</span>
+                <span class="error-msg" id="error-descripcion"></span>
+            </div>
+
+            <button type="submit" class="btn" id="btnSubmit">Registrar Producto</button>
+        </form>
+
+        <div class="resultado" id="resultado"></div>
+    </div>
+
+    <div class="estado" id="estado"></div>
+
+    <script>
+        // Estado del formulario
+        const estado = { nombre: '', precio: '', categoria: '', descripcion: '' };
+        const errores = {};
+
+        // Validaciones
+        const reglas = {
+            nombre: (v) => !v ? 'El nombre es obligatorio' : v.length < 3 ? 'Minimo 3 caracteres' : null,
+            precio: (v) => !v ? 'El precio es obligatorio' : v <= 0 ? 'El precio debe ser mayor a 0' : null,
+            categoria: (v) => !v ? 'Selecciona una categoria' : null,
+            descripcion: (v) => v && v.length > 200 ? 'Maximo 200 caracteres' : null
+        };
+
+        // Funciones de UI
+        function validarCampo(campo) {
+            const input = document.getElementById(campo);
+            const errorEl = document.getElementById(`error-${campo}`);
+            const valor = campo === 'precio' ? parseFloat(input.value) : input.value.trim();
+
+            const error = reglas[campo](valor);
+            errores[campo] = error;
+
+            if (error) {
+                input.classList.add('error');
+                input.classList.remove('success');
+                errorEl.textContent = error;
+                errorEl.classList.add('visible');
+                return false;
+            } else {
+                input.classList.remove('error');
+                input.classList.add('success');
+                errorEl.classList.remove('visible');
+                return true;
+            }
+        }
+
+        function actualizarContador() {
+            const count = document.getElementById('descripcion').value.length;
+            document.getElementById('char-count').textContent = `${count}/200`;
+        }
+
+        function mostrarNotificacion(mensaje, tipo) {
+            const el = document.getElementById('estado');
+            el.textContent = mensaje;
+            el.className = `estado ${tipo} mostrar`;
+            setTimeout(() => el.classList.remove('mostrar'), 3000);
+        }
+
+        function enviarFormulario() {
+            // Validar todos los campos
+            const valido = ['nombre', 'precio', 'categoria', 'descripcion'].every(c => validarCampo(c));
+            if (!valido) return;
+
+            // Simular envio
+            const btn = document.getElementById('btnSubmit');
+            btn.disabled = true;
+            btn.textContent = 'Enviando...';
+
+            setTimeout(() => {
+                const resultado = document.getElementById('resultado');
+                resultado.innerHTML = `
+                    <strong>Producto registrado!</strong><br>
+                    <strong>Nombre:</strong> ${document.getElementById('nombre').value}<br>
+                    <strong>Precio:</strong> $${document.getElementById('precio').value}<br>
+                    <strong>Categoria:</strong> ${document.getElementById('categoria').value}
+                `;
+                resultado.classList.add('visible');
+                mostrarNotificacion('Producto registrado exitosamente', 'exito');
+
+                document.getElementById('formRegistro').reset();
+                ['nombre', 'precio', 'categoria', 'descripcion'].forEach(c => {
+                    document.getElementById(c).classList.remove('success', 'error');
+                });
+                actualizarContador();
+
+                btn.disabled = false;
+                btn.textContent = 'Registrar Producto';
+            }, 1000);
+        }
+
+        // Event listeners
+        ['nombre', 'precio', 'categoria'].forEach(campo => {
+            document.getElementById(campo).addEventListener('blur', () => validarCampo(campo));
+            document.getElementById(campo).addEventListener('input', () => {
+                if (errores[campo]) validarCampo(campo);
+            });
+        });
+
+        document.getElementById('descripcion').addEventListener('input', () => {
+            validarCampo('descripcion');
+            actualizarContador();
+        });
+
+        document.getElementById('formRegistro').addEventListener('submit', (e) => {
+            e.preventDefault();
+            enviarFormulario();
+        });
+    </script>
+</body>
+</html>
